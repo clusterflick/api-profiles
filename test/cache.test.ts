@@ -26,6 +26,7 @@ import {
   signFirebaseToken,
   type FakeOptions,
   type Store,
+  REVOKED,
 } from "./helpers";
 
 let upstreams: ReturnType<typeof fakeUpstreams>;
@@ -264,9 +265,9 @@ describe("POST /api/profiles/purge", () => {
     serve({ store: withSeen("Heat") });
     await view("film-fan");
     // A revoked capability, as `grant-capability --revoke` leaves it.
-    const revoked = withSeen("Heat");
-    delete revoked["users/uid1/meta/capabilities"];
-    serve({ store: revoked });
+    serve({
+      store: { ...withSeen("Heat"), "users/uid1/meta/capabilities": REVOKED },
+    });
     expect((await purge(PURGE_SECRET, { uid: "uid1" })).status).toBe(204);
     expect((await view("film-fan")).status).toBe(404);
   });

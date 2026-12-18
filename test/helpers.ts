@@ -165,6 +165,12 @@ export function fakeUpstreams({
   return { fetch, requests };
 }
 
+/**
+ * `publicProfile` taken away, as `grant-capability --revoke` leaves it: every
+ * reader has it until then.
+ */
+export const REVOKED = { publicProfile: { revokedAt: 1 } };
+
 /** A reader with a public profile at `handle`, as the site writes one. */
 export function publicReader(
   handle: string,

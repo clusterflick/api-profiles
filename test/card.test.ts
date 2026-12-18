@@ -20,6 +20,7 @@ import {
   PURGE_SECRET,
   type FakeOptions,
   type Store,
+  REVOKED,
 } from "./helpers";
 
 let upstreams: ReturnType<typeof fakeUpstreams>;
@@ -202,11 +203,7 @@ describe("the card", () => {
     ["a private profile", reader({ public: false })],
     [
       "a revoked capability",
-      (() => {
-        const store = reader();
-        delete store["users/uid1/meta/capabilities"];
-        return store;
-      })(),
+      { ...reader(), "users/uid1/meta/capabilities": REVOKED },
     ],
     ["an unknown handle", {}],
     [

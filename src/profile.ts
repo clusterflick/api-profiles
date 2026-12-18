@@ -4,6 +4,7 @@ import {
   isGranted,
 } from "@clusterflick/accounts/capabilities";
 import {
+  decodeFields,
   decodeValue,
   isUid,
   type Firestore,
@@ -262,7 +263,16 @@ async function loadProfileOf(
   );
   if (!profile?.handle || decodeValue(profile.handle) !== handle) return null;
   if (!profile.public || decodeValue(profile.public) !== true) return null;
-  if (!isGranted(capabilities, CapabilityId.PublicProfile)) return null;
+  // Every reader's by default, unless it was revoked: `isGranted` reads the
+  // entry decoded, as the site's rules do.
+  if (
+    !isGranted(
+      capabilities && decodeFields(capabilities),
+      CapabilityId.PublicProfile,
+    )
+  ) {
+    return null;
+  }
 
   const sections = readSections(profile.sections);
   const fields = getPublishedFields(sections);

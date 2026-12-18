@@ -17,6 +17,7 @@ import {
   SERVICE_ACCOUNT_PUBLIC_KEY,
   type FakeOptions,
   type Store,
+  REVOKED,
 } from "./helpers";
 
 const testEnv = env;
@@ -153,6 +154,20 @@ describe("a public profile", () => {
       ["favouriteVenues", "films", "people", "seen", "watchlist"],
     ]);
   });
+
+  it.each<[string, Record<string, unknown> | undefined]>([
+    ["no capabilities document", undefined],
+    ["only other capabilities", { emailAlerts: { grantedAt: 1 } }],
+  ])(
+    "is shown with %s, the capability being a default",
+    async (_, capabilities) => {
+      const store = publicReader("film-fan");
+      if (capabilities) store["users/uid1/meta/capabilities"] = capabilities;
+      else delete store["users/uid1/meta/capabilities"];
+      serve({ store });
+      expect((await get("/u/film-fan/")).status).toBe(200);
+    },
+  );
 
   it("shows every section of a profile made public before they could be chosen", async () => {
     serve({ store: publicReader("film-fan") });
@@ -656,8 +671,10 @@ describe("not found", () => {
         "users/uid1/meta/profile": { handle: "film-fan", public: false },
       },
     ],
-    ["a revoked capability", { ...reader, "users/uid1/meta/capabilities": {} }],
-    ["no capabilities document", without("users/uid1/meta/capabilities")],
+    [
+      "a revoked capability",
+      { ...reader, "users/uid1/meta/capabilities": REVOKED },
+    ],
     [
       "a handle whose profile names another",
       {

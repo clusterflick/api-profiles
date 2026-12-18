@@ -12,7 +12,7 @@
     "bench:cpu": "esbuild bench/cpu.ts --bundle --platform=node --format=esm --log-level=warning | node --input-type=module"
   },
   "dependencies": {
-    "@clusterflick/accounts": "0.1.0",
+    "@clusterflick/accounts": "0.7.0",
     "@fontsource/montserrat": "5.3.0",
     "@jsquash/jpeg": "1.6.0",
     "@resvg/resvg-wasm": "2.6.2",

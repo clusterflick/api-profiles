@@ -152,7 +152,9 @@ A profile is shown only when all of these hold:
 - the handle's uid leads to a profile that names the same handle (the Admin
   SDK skips the rules, so a hand edit could leave a stale handle behind)
 - the profile is `public`
-- the reader has the `publicProfile` capability
+- the reader has the `publicProfile` capability: every reader's by default,
+  unless it was revoked (`{ revokedAt }` in their capabilities), as
+  `@clusterflick/accounts`' `isGranted` reads it
 
 ### Name and links
 
