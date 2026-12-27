@@ -95,6 +95,30 @@ function setAttribute(name: string, value: string) {
 }
 
 /**
+ * How many films a profile must show before search engines may index it. Fewer
+ * and the page has little to be found for, and an empty one with an advert for
+ * a display name would be a spam page on our domain.
+ */
+export const MIN_FILMS_TO_INDEX = 5;
+
+/**
+ * Whether the profile shows enough films to be indexed: those on its lists and
+ * its favourites, each film counted once. A hidden list is already empty here,
+ * and a Seen list sent only for the stats counts, since they're drawn from it.
+ */
+export function isIndexable({
+  lists,
+  favourites,
+}: Pick<Extract<ProfileData, { found: true }>, "lists" | "favourites">) {
+  const films = new Set([
+    ...Object.keys(lists.seen),
+    ...Object.keys(lists.watchlist),
+    ...favourites.map(({ id }) => id),
+  ]);
+  return films.size >= MIN_FILMS_TO_INDEX;
+}
+
+/**
  * The shell with this profile in it.
  *
  * `robots` and the canonical link are added here, not in the shell: Next
@@ -125,8 +149,10 @@ export async function fillShell(
     html = html
       .replaceAll(SHELL_TITLE, `${title} | Clusterflick`)
       .replaceAll(SHELL_DESCRIPTION, description);
-    // Making a profile public is the consent to its being found.
-    head += `<meta name="robots" content="index, follow"/><link rel="canonical" href="${url}"/>`;
+    // Making a profile public is the consent to its being found, once there's
+    // something on it to find.
+    const robots = isIndexable(data) ? "index, follow" : "noindex";
+    head += `<meta name="robots" content="${robots}"/><link rel="canonical" href="${url}"/>`;
     // For link previews, which read the HTML as sent and run no JavaScript.
     rewriter = rewriter
       .on('meta[property="og:title"]', setAttribute("content", title))

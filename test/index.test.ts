@@ -128,8 +128,9 @@ describe("a public profile", () => {
       '<meta property="og:title" content="film-fan\'s films"',
     );
     expect(html).toContain("The films film-fan has seen and wants to see");
+    // Three films: too few to be indexed (see "being indexed").
     expect(html.match(/<meta name="robots"[^>]*>/g)).toEqual([
-      '<meta name="robots" content="index, follow"/>',
+      '<meta name="robots" content="noindex"/>',
     ]);
     expect(html.match(/<link rel="canonical"[^>]*>/g)).toHaveLength(1);
     expect(html).not.toContain("uid1");
@@ -261,6 +262,59 @@ describe("a public profile", () => {
   it("answers HEAD as GET", async () => {
     serve({ store: publicReader("film-fan") });
     expect((await get("/u/film-fan/", { method: "HEAD" })).status).toBe(200);
+  });
+});
+
+describe("being indexed", () => {
+  const films = (...ids: number[]) =>
+    Object.fromEntries(
+      ids.map((id) => [id, { title: `Film ${id}`, addedAt: 1 }]),
+    );
+  const favourites = (...ids: number[]) =>
+    ids.map((id) => ({ id: String(id), title: `Film ${id}` }));
+  const hidden = {
+    watchlist: false,
+    seen: false,
+    seenStats: false,
+    favouriteVenues: false,
+  };
+
+  it.each<[string, string, Record<string, unknown>, Record<string, unknown>]>([
+    ["noindex", "nothing on it", {}, {}],
+    ["noindex", "four films", { seen: films(1, 2, 3, 4) }, {}],
+    ["index, follow", "five films", { seen: films(1, 2, 3, 4, 5) }, {}],
+    [
+      "index, follow",
+      "five films between its lists and favourites",
+      { seen: films(1, 2), watchlist: films(3, 4) },
+      { favourites: favourites(5) },
+    ],
+    [
+      "noindex",
+      "the same films in several places",
+      { seen: films(1, 2, 3), watchlist: films(1, 2, 3) },
+      { favourites: favourites(1, 2, 3) },
+    ],
+    [
+      "noindex",
+      "enough films, but only on a hidden list",
+      { seen: films(1, 2, 3, 4, 5) },
+      { sections: { ...hidden, watchlist: true } },
+    ],
+    [
+      "index, follow",
+      "stats drawn from enough films, the list itself hidden",
+      { seen: films(1, 2, 3, 4, 5) },
+      { sections: { ...hidden, seenStats: true } },
+    ],
+  ])("is %s with %s", async (robots, _, lists, profile) => {
+    const store = publicReader("film-fan", "uid1", lists);
+    Object.assign(store["users/uid1/meta/profile"], profile);
+    serve({ store });
+    const { html } = await readProfileData(await get("/u/film-fan/"));
+    expect(html.match(/<meta name="robots"[^>]*>/g)).toEqual([
+      `<meta name="robots" content="${robots}"/>`,
+    ]);
   });
 });
 

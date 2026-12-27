@@ -259,8 +259,12 @@ isn't showing.
 
 For a public profile the Worker also describes it in the `<head>`: the title
 and description, the Open Graph and Twitter tags, a canonical link to
-`/u/<handle>/`, and `robots` of `index, follow`. Making a profile public is the
-consent to its being found. With a display name the title is the name beside
+`/u/<handle>/`, and `robots`. Making a profile public is the consent to its
+being found, so it is `index, follow` once the profile shows at least five
+films (`MIN_FILMS_TO_INDEX`), counting its shown lists and favourites and each
+film once. Below that it is `noindex`: anyone with an email address can make a
+profile, and an empty one with an advert for a display name would be a spam page
+on our domain. The page itself works the same either way. With a display name the title is the name beside
 the handle ("Siobhán O'Brien (@film-fan)"), so the address is never hidden
 behind a name anyone could choose; without one, "film-fan's films". The
 description names only what the page shows ("The films film-fan has seen",
